@@ -2032,14 +2032,17 @@ public class Game extends Activity implements SurfaceHolder.Callback,
                     return true;
                 }
 
-                // TODO: Re-enable native touch when have a better solution for handling
-                // cancelled touches from Android gestures and 3 finger taps to activate
-                // the software keyboard.
-                /*if (!prefConfig.touchscreenTrackpad && trySendTouchEvent(view, event)) {
-                    // If this host supports touch events and absolute touch is enabled,
-                    // send it directly as a touch event.
-                    return true;
-                }*/
+                if (!prefConfig.touchscreenTrackpad) {
+                    // 新增逃生手势：四指同时触碰屏幕时，呼出安卓本地软键盘，不传给 Windows
+                    if (event.getActionMasked() == MotionEvent.ACTION_POINTER_DOWN && event.getPointerCount() == 4) {
+                        toggleKeyboard();
+                        return true;
+                    }
+                    // 其余单指/双指/三指操作走 Windows 原生多点触控通道
+                    if (trySendTouchEvent(view, event)) {
+                        return true;
+                    }
+                }
 
                 TouchContext context = getTouchContext(actionIndex);
                 if (context == null) {
