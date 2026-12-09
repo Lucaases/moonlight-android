@@ -1,0 +1,39 @@
+name: Build Moonlight Native Touch APK
+
+on:
+  push:
+    branches: [ "master" ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository with C submodules
+        uses: actions/checkout@v4
+        with:
+          # 关键：必须递归拉取 moonlight-common-c 等底层 C 子模块，否则 JNI 编译必报错
+          submodules: recursive
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+          cache: gradle
+
+      - name: Setup Android SDK & NDK
+        uses: android-actions/setup-android@v3
+
+      - name: Grant execute permission for gradlew
+        run: chmod +x gradlew
+
+      - name: Build NonRoot Debug APK (Auto-signed)
+        # 编译 Debug 变体会自动使用测试证书签名，下载后可直接安装到手机/平板
+        run: ./gradlew assembleNonRootDebug
+
+      - name: Upload APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: moonlight-native-touch-apk
+          path: app/build/outputs/apk/nonRoot/debug/*.apk
